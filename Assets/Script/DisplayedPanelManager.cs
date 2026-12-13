@@ -203,7 +203,14 @@ public class DisplayedPanelManager : MonoBehaviour
     {
         if (narration.isPlaying) narration.Pause();
         else                     narration.Play();
-        RefreshPlayPauseButton();
+
+        // NOTE: do NOT swap the play/pause icons here. RefreshPlayPauseButton()
+        // (called every frame from Update) toggles SetActive on the two overlapping
+        // buttons. Doing it while the click is still being dispatched would deactivate
+        // the button the finger is pressing mid-click, which makes the EventSystem
+        // drop or double-fire the click on Android (the "audio button is inconsistent"
+        // symptom). Deferring the swap to the next Update lets pointer-up finish on
+        // the same button that registered the press.
     }
 
     // hook to the Close button
@@ -223,8 +230,11 @@ public class DisplayedPanelManager : MonoBehaviour
 
     void RefreshPlayPauseButton()
     {
-        bool playing = narration != null && narration.isPlaying;
-        if (playButton  != null) playButton.SetActive(!playing);
+        bool hasClip = narration != null && narration.clip != null;
+        bool playing = hasClip && narration.isPlaying;
+        // hide both buttons when the painting has no narration clip, otherwise the
+        // play button is a dead tap (e.g. the deleted Tari Tayub audio)
+        if (playButton  != null) playButton.SetActive(hasClip && !playing);
         if (pauseButton != null) pauseButton.SetActive(playing);
     }
 }
